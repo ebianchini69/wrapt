@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Stats — Wrapt</title>
+<style>
+  :root{ --ink:#2B2430; --accent:#C0506E; --cream:#FBF7F0; --mute:#6f6675; --line:#e7e1e6; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--cream); color:var(--ink);
+    font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; }
+  .wrap{ max-width:620px; margin:0 auto; padding:34px 18px 70px; }
+  .kick{ font-size:12px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:var(--accent); }
+  h1{ font-size:26px; margin:6px 0 2px; }
+  .sub{ color:var(--mute); margin:0 0 22px; font-size:14px; }
+  .funnel{ display:flex; gap:10px; flex-wrap:wrap; }
+  .step{ flex:1 1 150px; background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; text-align:center; }
+  .step .n{ font-size:34px; font-weight:800; color:var(--accent); line-height:1; }
+  .step .l{ font-size:13px; color:var(--mute); margin-top:5px; }
+  .row{ display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+  .cell{ flex:1 1 120px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:13px 14px; }
+  .cell .n{ font-size:24px; font-weight:800; }
+  .cell .l{ font-size:12.5px; color:var(--mute); }
+  h2{ font-size:16px; margin:26px 0 8px; }
+  .fb{ background:#fff; border:1px solid var(--line); border-radius:12px; padding:13px 15px; margin-bottom:10px; }
+  .fb .who{ font-weight:800; font-size:14px; }
+  .fb .line{ font-size:14px; margin-top:4px; }
+  .fb .tag{ color:var(--accent); font-weight:700; }
+  .muted{ color:var(--mute); font-size:13px; }
+  .reload{ background:var(--accent); color:#fff; border:none; border-radius:10px; padding:9px 14px; font-weight:700; cursor:pointer; font-size:13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kick">Wrapt · dashboard privata</div>
+  <h1>Le tue stats</h1>
+  <p class="sub">Dogfooding + beta. I dati di test interni sono già esclusi. <button class="reload" onclick="load()">↻ aggiorna</button></p>
+  <div id="body"><p class="muted">Carico…</p></div>
+</div>
+<script>
+  function n(x){ return (x==null?0:x); }
+  async function load(){
+    var el = document.getElementById('body');
+    el.innerHTML = '<p class="muted">Carico…</p>';
+    try{
+      var k = new URLSearchParams(location.search).get('k') || '';
+      var d = await (await fetch('/api/stats?k=' + encodeURIComponent(k), {cache:'no-store'})).json();
+      if (d && d.error) { el.innerHTML = '<p class="muted">🔒 Serve la chiave: apri /stats.html?k=LA-TUA-CHIAVE</p>'; return; }
+      var f = d.funnel||{}, i = d.interesse||{}, g = d.gifts||{}, fb = d.feedback||{items:[],count:0};
+      var html = '';
+      html += '<div class="funnel">'
+        + '<div class="step"><div class="n">'+n(f.demoAperte)+'</div><div class="l">👀 Demo aperte</div></div>'
+        + '<div class="step"><div class="n">'+n(f.clickCrea)+'</div><div class="l">✨ Click “Crea”</div></div>'
+        + '<div class="step"><div class="n">'+n(f.pubblicati)+'</div><div class="l">📧 Pubblicati</div></div>'
+        + '</div>';
+      html += '<div class="row">'
+        + '<div class="cell"><div class="n">'+n(g.reali)+'</div><div class="l">🎁 Regali reali creati</div></div>'
+        + '<div class="cell"><div class="n">'+n(d.leads)+'</div><div class="l">📥 Email raccolte</div></div>'
+        + '</div>';
+      html += '<h2>Interesse "in arrivo" (fake door)</h2><div class="row">'
+        + '<div class="cell"><div class="n">'+(n(i.like_design)+n(i.email_design))+'</div><div class="l">€19 Design (👍+email)</div></div>'
+        + '<div class="cell"><div class="n">'+(n(i.like_lifetime)+n(i.email_lifetime))+'</div><div class="l">€39 Lifetime (👍+email)</div></div>'
+        + '</div>';
+      html += '<h2>Feedback ('+n(fb.count)+')</h2>';
+      if(!fb.items || !fb.items.length){ html += '<p class="muted">Ancora nessun feedback reale dai tester.</p>'; }
+      else { fb.items.forEach(function(x){
+        html += '<div class="fb"><div class="who">'+(x.name? esc(x.name):'(anonimo)')+'</div>'
+          + (x.bug? '<div class="line"><span class="tag">🐞 bug:</span> '+esc(x.bug)+'</div>':'')
+          + (x.note? '<div class="line"><span class="tag">💭 oss:</span> '+esc(x.note)+'</div>':'')
+          + (x.fav? '<div class="line"><span class="tag">⭐ fav:</span> '+esc(x.fav)+'</div>':'')
+          + (x.missing? '<div class="line"><span class="tag">🧩 manca:</span> '+esc(x.missing)+'</div>':'')
+          + '</div>';
+      }); }
+      el.innerHTML = html;
+    }catch(e){ el.innerHTML = '<p class="muted">Errore nel caricare le stats.</p>'; }
+  }
+  function esc(s){ var d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+  load();
+</script>
+</body>
+</html>

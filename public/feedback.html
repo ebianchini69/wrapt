@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Feedback — Wrapt</title>
+<style>
+  :root{ --ink:#2B2430; --accent:#C0506E; --cream:#FBF7F0; --mute:#6f6675; --line:#e7e1e6; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--cream); color:var(--ink);
+    font:16px/1.55 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; }
+  .wrap{ max-width:560px; margin:0 auto; padding:38px 20px 70px; }
+  .kick{ font-size:12px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:var(--accent); }
+  h1{ font-size:27px; line-height:1.15; margin:8px 0 6px; }
+  .lead{ color:var(--mute); margin:0 0 22px; }
+  label{ display:block; font-weight:700; font-size:14.5px; margin:18px 0 6px; }
+  .hint{ font-weight:400; color:var(--mute); font-size:13px; }
+  input, textarea{ width:100%; border:1px solid var(--line); border-radius:12px; padding:12px 13px;
+    font:inherit; color:var(--ink); background:#fff; resize:vertical; }
+  textarea{ min-height:74px; }
+  button{ margin-top:24px; width:100%; background:var(--accent); color:#fff; border:none; border-radius:12px;
+    padding:15px; font-size:16px; font-weight:800; cursor:pointer; }
+  button:disabled{ opacity:.55; cursor:default; }
+  .ok{ text-align:center; padding:40px 10px; }
+  .ok .big{ font-size:40px; }
+  .ok h2{ margin:12px 0 6px; }
+  .foot{ color:var(--mute); font-size:13px; margin-top:26px; text-align:center; }
+  a{ color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap" id="root">
+  <div class="kick">Wrapt · beta</div>
+  <h1>Dimmi com'è andata 💛</h1>
+  <p class="lead">Sei tra i primissimi a provarlo. Bastano due righe per campo — anche solo quelli che ti vengono.</p>
+
+  <label>Il tuo nome <span class="hint">(facoltativo, così so chi me lo dice)</span></label>
+  <input id="name" placeholder="es. Giulia" />
+
+  <label>🐞 Hai trovato un bug? <span class="hint">cosa si è rotto o comportato strano</span></label>
+  <textarea id="bug" placeholder="Es. la foto del 2010 non si caricava…"></textarea>
+
+  <label>💭 Osservazioni <span class="hint">cosa ti è piaciuto, cosa no, cosa ti ha confuso</span></label>
+  <textarea id="note" placeholder="A ruota libera…"></textarea>
+
+  <label>⭐ La tua feature preferita</label>
+  <textarea id="fav" placeholder="La cosa che ti ha fatto dire «oh, bello»"></textarea>
+
+  <label>🧩 Cosa manca davvero?</label>
+  <textarea id="missing" placeholder="La cosa senza cui non lo regaleresti"></textarea>
+
+  <button id="send">Invia il feedback →</button>
+  <p class="foot">Grazie davvero. ❤️ <a href="/">Torna a Wrapt</a></p>
+</div>
+
+<script>
+  var btn = document.getElementById('send');
+  btn.addEventListener('click', async function () {
+    var payload = {
+      name: document.getElementById('name').value,
+      bug: document.getElementById('bug').value,
+      note: document.getElementById('note').value,
+      fav: document.getElementById('fav').value,
+      missing: document.getElementById('missing').value,
+    };
+    if (![payload.bug, payload.note, payload.fav, payload.missing].some(function (x) { return x.trim(); })) {
+      btn.textContent = 'Scrivi almeno una cosa 🙂';
+      setTimeout(function () { btn.textContent = 'Invia il feedback →'; }, 1800);
+      return;
+    }
+    btn.disabled = true; btn.textContent = 'Invio…';
+    try {
+      await fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    } catch (e) { /* lo mostriamo comunque come inviato: è un beta */ }
+    document.getElementById('root').innerHTML =
+      '<div class="ok"><div class="big">🎁</div><h2>Ricevuto, grazie!</h2>' +
+      '<p class="lead">Il tuo parere vale tantissimo. A presto su Wrapt.</p>' +
+      '<p class="foot"><a href="/">Torna a Wrapt</a></p></div>';
+  });
+</script>
+</body>
+</html>
